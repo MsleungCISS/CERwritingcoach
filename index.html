@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CER Paragraph Coach</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --claim: #F87171;
+    --claim-bg: #FEF2F2;
+    --claim-border: #FECACA;
+    --evidence: #FBBF24;
+    --evidence-bg: #FFFBEB;
+    --evidence-border: #FDE68A;
+    --reasoning: #2DD4BF;
+    --reasoning-bg: #F0FDFA;
+    --reasoning-border: #99F6E4;
+    --conclusion-color: #818CF8;
+    --conclusion-bg: #EEF2FF;
+    --conclusion-border: #C7D2FE;
+    --gray-50: #F9FAFB;
+    --gray-100: #F3F4F6;
+    --gray-200: #E5E7EB;
+    --gray-300: #D1D5DB;
+    --gray-400: #9CA3AF;
+    --gray-500: #6B7280;
+    --gray-600: #4B5563;
+    --gray-700: #374151;
+    --gray-800: #1F2937;
+    --gray-900: #111827;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: var(--gray-50);
+    color: var(--gray-800);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  .container {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    padding: 32px 16px 24px;
+  }
+  .header-badge {
+    display: inline-block;
+    background: var(--gray-800);
+    color: white;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 4px 14px;
+    border-radius: 100px;
+    margin-bottom: 12px;
+  }
+  .header h1 {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--gray-900);
+    margin-bottom: 6px;
+  }
+  .header p {
+    color: var(--gray-500);
+    font-size: 15px;
+    max-width: 500px;
+    margin: 0 auto;
+  }
+
+  /* Progress Bar */
+  .progress-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 24px 0 28px;
+    padding: 0 4px;
+  }
+  .progress-step {
+    flex: 1;
+    height: 6px;
+    border-radius: 100px;
+    background: var(--gray-200);
+    transition: background 0.4s ease;
+    cursor: pointer;
+  }
+  .progress-step.active-claim { background: var(--claim); }
+  .progress-step.active-evidence { background: var(--evidence); }
+  .progress-step.active-reasoning { background: var(--reasoning); }
+  .progress-step.active-conclusion { background: var(--conclusion-color); }
+  .progress-step.active-preview { background: var(--gray-800); }
+  .progress-step.done { background: var(--gray-400); }
+
+  .step-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    padding: 0 4px;
+  }
+  .step-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--gray-400);
+    transition: color 0.3s;
+    cursor: pointer;
+  }
+  .step-label.active { color: var(--gray-800); }
+
+  /* Cards */
+  .card {
+    background: white;
+    border-radius: 16px;
+    padding: 28px 24px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    margin-bottom: 16px;
+    display: none;
+    animation: fadeIn 0.35s ease;
+  }
+  .card.visible { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .card-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    color: white;
+  }
+  .card-icon.claim-icon { background: var(--claim); }
+  .card-icon.evidence-icon { background: var(--evidence); }
+  .card-icon.reasoning-icon { background: var(--reasoning); }
+  .card-icon.conclusion-icon { background: var(--conclusion-color); }
+  .card-icon.preview-icon { background: var(--gray-800); }
+
+  .card h2 {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .card .subtitle {
+    font-size: 14px;
+    color: var(--gray-500);
+    margin-bottom: 20px;
+  }
+
+  /* Tip Box */
+  .tip-box {
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 20px;
+    font-size: 13px;
+    line-height: 1.55;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .tip-box .tip-icon {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: white;
+    margin-top: 1px;
+  }
+  .tip-claim { background: var(--claim-bg); border: 1px solid var(--claim-border); color: #991B1B; }
+  .tip-claim .tip-icon { background: var(--claim); }
+  .tip-evidence { background: var(--evidence-bg); border: 1px solid var(--evidence-border); color: #92400E; }
+  .tip-evidence .tip-icon { background: var(--evidence); }
+  .tip-reasoning { background: var(--reasoning-bg); border: 1px solid var(--reasoning-border); color: #115E59; }
+  .tip-reasoning .tip-icon { background: var(--reasoning); }
+  .tip-conclusion { background: var(--conclusion-bg); border: 1px solid var(--conclusion-border); color: #3730A3; }
+  .tip-conclusion .tip-icon { background: var(--conclusion-color); }
+
+  /* Form Elements */
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--gray-700);
+    margin-bottom: 6px;
+  }
+  input[type="text"], textarea {
+    width: 100%;
+    padding: 10px 14px;
+    border: 2px solid var(--gray-200);
+    border-radius: 10px;
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--gray-800);
+    transition: border-color 0.2s, box-shadow 0.2s;
+    background: var(--gray-50);
+  }
+  input[type="text"]:focus, textarea:focus {
+    outline: none;
+    border-color: var(--gray-400);
+    box-shadow: 0 0 0 3px rgba(156,163,175,0.15);
+    background: white;
+  }
+  textarea {
+    resize: vertical;
+    min-height: 80px;
+  }
+  .input-group {
+    margin-bottom: 16px;
+  }
+  .input-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  /* Sentence Frame */
+  .sentence-frame {
+    background: var(--gray-100);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 20px;
+    border: 1px dashed var(--gray-300);
+  }
+  .sentence-frame .frame-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--gray-400);
+    margin-bottom: 8px;
+  }
+  .sentence-frame p {
+    font-size: 14px;
+    color: var(--gray-600);
+    line-height: 1.7;
+  }
+  .sentence-frame .blank {
+    display: inline-block;
+    border-bottom: 2px solid var(--gray-400);
+    min-width: 120px;
+    color: var(--gray-400);
+    font-style: italic;
+    padding: 0 4px;
+  }
+  .sentence-frame .filled {
+    border-bottom-color: var(--claim);
+    color: var(--gray-800);
+    font-style: normal;
+    font-weight: 600;
+  }
+
+  /* Sentence Starters */
+  .starters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .starter-chip {
+    font-size: 12px;
+    padding: 6px 12px;
+    background: var(--gray-100);
+    border: 1px solid var(--gray-200);
+    border-radius: 100px;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--gray-600);
+    white-space: nowrap;
+  }
+  .starter-chip:hover {
+    background: var(--gray-200);
+    color: var(--gray-800);
+  }
+
+  /* Donut Chart */
+  .donut-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    margin: 20px 0;
+    flex-wrap: wrap;
+  }
+  .donut-svg { width: 120px; height: 120px; }
+  .donut-legend {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--gray-600);
+  }
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* Buttons */
+  .btn-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-top: 24px;
+  }
+  .btn {
+    padding: 10px 24px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-primary {
+    background: var(--gray-800);
+    color: white;
+  }
+  .btn-primary:hover { background: var(--gray-900); }
+  .btn-secondary {
+    background: var(--gray-100);
+    color: var(--gray-600);
+  }
+  .btn-secondary:hover { background: var(--gray-200); color: var(--gray-800); }
+  .btn-copy {
+    background: #DBEAFE;
+    color: #1E40AF;
+  }
+  .btn-copy:hover { background: #BFDBFE; }
+  .btn-print {
+    background: var(--gray-100);
+    color: var(--gray-600);
+  }
+  .btn-print:hover { background: var(--gray-200); }
+
+  /* Preview */
+  .preview-paragraph {
+    background: var(--gray-50);
+    border-radius: 12px;
+    padding: 24px;
+    border: 2px solid var(--gray-200);
+    margin: 20px 0;
+    line-height: 1.8;
+    font-size: 15px;
+  }
+  .preview-paragraph .p-claim {
+    background: var(--claim-bg);
+    padding: 1px 4px;
+    border-radius: 3px;
+    border-bottom: 2px solid var(--claim);
+  }
+  .preview-paragraph .p-evidence {
+    background: var(--evidence-bg);
+    padding: 1px 4px;
+    border-radius: 3px;
+    border-bottom: 2px solid var(--evidence);
+  }
+  .preview-paragraph .p-reasoning {
+    background: var(--reasoning-bg);
+    padding: 1px 4px;
+    border-radius: 3px;
+    border-bottom: 2px solid var(--reasoning);
+  }
+  .preview-paragraph .p-conclusion {
+    background: var(--conclusion-bg);
+    padding: 1px 4px;
+    border-radius: 3px;
+    border-bottom: 2px solid var(--conclusion-color);
+  }
+
+  .color-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--gray-500);
+  }
+  .color-key span {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .color-key .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  /* Word count indicator */
+  .word-count {
+    font-size: 11px;
+    color: var(--gray-400);
+    text-align: right;
+    margin-top: 4px;
+  }
+
+  /* Thinking prompt */
+  .think-prompt {
+    background: #FFFBEB;
+    border: 1px solid #FDE68A;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 12px;
+    color: #92400E;
+    margin-top: 8px;
+    display: none;
+  }
+  .think-prompt.visible { display: block; }
+
+  /* Character counter bar */
+  .balance-bar {
+    display: flex;
+    height: 8px;
+    border-radius: 100px;
+    overflow: hidden;
+    margin: 12px 0 8px;
+    background: var(--gray-100);
+  }
+  .balance-bar div {
+    transition: width 0.4s ease;
+    min-width: 0;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--gray-800);
+    color: white;
+    padding: 12px 24px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    z-index: 100;
+    opacity: 0;
+    transition: all 0.3s ease;
+    pointer-events: none;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Setup step */
+  .setup-card {
+    border: 2px solid var(--gray-200);
+  }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .container { padding: 12px; }
+    .header h1 { font-size: 22px; }
+    .card { padding: 20px 16px; }
+    .input-row { grid-template-columns: 1fr; }
+    .btn { padding: 10px 16px; font-size: 13px; }
+    .donut-container { flex-direction: column; }
+    .step-labels { display: none; }
+    .preview-paragraph { padding: 16px; font-size: 14px; }
+  }
+
+  /* Print */
+  @media print {
+    body { background: white; }
+    .header-badge, .progress-wrapper, .step-labels, .btn-row,
+    .tip-box, .sentence-frame, .starters, .color-key,
+    .toast, .card:not(#step-preview), .donut-container { display: none !important; }
+    #step-preview { display: block !important; box-shadow: none; border: none; }
+    .preview-paragraph {
+      border: 1px solid #ccc;
+      font-size: 13pt;
+      line-height: 2;
+    }
+    .header { padding: 16px 0; }
+    .header p { display: none; }
+    .btn { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Header -->
+  <div class="header">
+    <div class="header-badge">CER Writing Coach</div>
+    <h1>Build Your Paragraph</h1>
+    <p>Write a strong analytical paragraph one piece at a time. The scaffolds will guide you — your ideas make it yours.</p>
+  </div>
+
+  <!-- Progress -->
+  <div class="step-labels">
+    <span class="step-label active" onclick="goStep(0)">Setup</span>
+    <span class="step-label" onclick="goStep(1)">Claim</span>
+    <span class="step-label" onclick="goStep(2)">Evidence</span>
+    <span class="step-label" onclick="goStep(3)">Reasoning</span>
+    <span class="step-label" onclick="goStep(4)">Conclusion</span>
+    <span class="step-label" onclick="goStep(5)">Preview</span>
+  </div>
+  <div class="progress-wrapper">
+    <div class="progress-step" onclick="goStep(0)"></div>
+    <div class="progress-step" onclick="goStep(1)"></div>
+    <div class="progress-step" onclick="goStep(2)"></div>
+    <div class="progress-step" onclick="goStep(3)"></div>
+    <div class="progress-step" onclick="goStep(4)"></div>
+    <div class="progress-step" onclick="goStep(5)"></div>
+  </div>
+
+  <!-- STEP 0: Setup -->
+  <div class="card visible setup-card" id="step-setup">
+    <div class="card-icon" style="background:var(--gray-500);">📖</div>
+    <h2>First, the basics</h2>
+    <p class="subtitle">Tell me about your book so the sentence frames can help you.</p>
+    <div class="input-group">
+      <label>Book Title</label>
+      <input type="text" id="bookTitle" placeholder="e.g. Unbroken" oninput="updateFrames()">
+    </div>
+    <div class="input-group">
+      <label>Author</label>
+      <input type="text" id="author" placeholder="e.g. Laura Hillenbrand" oninput="updateFrames()">
+    </div>
+    <div class="input-row">
+      <div class="input-group">
+        <label>Character You're Analyzing</label>
+        <input type="text" id="character" placeholder="e.g. Louie Zamperini" oninput="updateFrames()">
+      </div>
+      <div class="input-group">
+        <label>Character Trait (one word/phrase)</label>
+        <input type="text" id="trait" placeholder="e.g. defiant" oninput="updateFrames()">
+      </div>
+    </div>
+    <div class="btn-row" style="justify-content:flex-end;">
+      <button class="btn btn-primary" onclick="goStep(1)">Start Writing →</button>
+    </div>
+  </div>
+
+  <!-- STEP 1: Claim -->
+  <div class="card" id="step-claim">
+    <div class="card-icon claim-icon">C</div>
+    <h2>Claim</h2>
+    <p class="subtitle">Your topic sentence makes an argument about the character. It should answer: <em>"What is the author trying to show us about this character?"</em></p>
+
+    <div class="tip-box tip-claim">
+      <div class="tip-icon">💡</div>
+      <div><strong>Think analytically, not summary.</strong> Don't say what happens — say what the author is <em>showing</em> us about the character. A strong claim names a specific trait and takes a stance.</div>
+    </div>
+
+    <div class="sentence-frame" id="claim-frame">
+      <div class="frame-label">✍️ Sentence Frame (use this or write your own)</div>
+      <p>In the early chapters of <span class="blank" id="frame-book">your book title</span>, <span class="blank" id="frame-author">the author</span> characterizes <span class="blank" id="frame-char">the character</span> as <span class="blank" id="frame-trait">trait</span>.</p>
+    </div>
+
+    <div class="input-group">
+      <label>Your Claim (Topic Sentence)</label>
+      <textarea id="claimText" rows="3" placeholder="e.g. In the early chapters of Unbroken, Laura Hillenbrand characterizes Louie Zamperini as fiercely defiant against authority and societal expectations." oninput="updateWordCount('claimText','claimWC'); checkClaimQuality()"></textarea>
+      <div class="word-count" id="claimWC">0 words</div>
+    </div>
+
+    <div class="think-prompt" id="claim-think">
+      <strong>🤔 Check yourself:</strong> Does your sentence name a specific character trait? Does it say what the author is <em>showing</em>, not just what <em>happens</em>? If it sounds like a plot summary, try again.
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="goStep(0)">← Back</button>
+      <button class="btn btn-primary" onclick="goStep(2)">Next: Evidence →</button>
+    </div>
+  </div>
+
+  <!-- STEP 2: Evidence -->
+  <div class="card" id="step-evidence">
+    <div class="card-icon evidence-icon">E</div>
+    <h2>Evidence</h2>
+    <p class="subtitle">Find the best <strong>quote or specific example</strong> from the text that directly proves your claim. Include location details!</p>
+
+    <div class="tip-box tip-evidence">
+      <div class="tip-icon">💡</div>
+      <div><strong>Pick evidence that <em>proves</em> your trait, not just anything interesting.</strong> Ask yourself: "If someone read ONLY this quote, would they see the trait I claimed?" If not, find a better one.</div>
+    </div>
+
+    <div class="starters">
+      <span class="starter-chip" onclick="insertStarter('evidenceText','For example, the text states that ')">For example, the text states that…</span>
+      <span class="starter-chip" onclick="insertStarter('evidenceText','An example of this is when ')">An example of this is when…</span>
+      <span class="starter-chip" onclick="insertStarter('evidenceText','This is shown when ')">This is shown when…</span>
+    </div>
+
+    <div class="input-group">
+      <label>Your Evidence (quote or detailed paraphrase)</label>
+      <textarea id="evidenceText" rows="4" placeholder='e.g. For example, the text states that even when dealing with Louie&#39;s mischief, his father was at "wits end" and a forceful spanking did not do good.' oninput="updateWordCount('evidenceText','evidenceWC'); checkEvidenceQuality()"></textarea>
+      <div class="word-count" id="evidenceWC">0 words</div>
+    </div>
+
+    <div class="input-group">
+      <label>Page Number(s)</label>
+      <input type="text" id="pageNum" placeholder="e.g. p. 12" style="max-width: 160px;">
+    </div>
+
+    <div class="think-prompt" id="evidence-think">
+      <strong>🤔 Check yourself:</strong> Is this a <em>specific</em> detail from the text, not a vague summary? Does it connect to the exact trait in your claim? If you used a quote, did you include quotation marks?
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="goStep(1)">← Back</button>
+      <button class="btn btn-primary" onclick="goStep(3)">Next: Reasoning →</button>
+    </div>
+  </div>
+
+  <!-- STEP 3: Reasoning -->
+  <div class="card" id="step-reasoning">
+    <div class="card-icon reasoning-icon">R</div>
+    <h2>Reasoning</h2>
+    <p class="subtitle">This is the <strong>most important part</strong> — explain HOW your evidence proves your claim. Write at least two sentences connecting the quote/example back to the trait.</p>
+
+    <div class="tip-box tip-reasoning">
+      <div class="tip-icon">💡</div>
+      <div><strong>Reasoning = the "so what?" of your paragraph.</strong> Don't just restate the evidence. Explain <em>why</em> this detail matters. What does it <em>reveal</em> about the character? Why did the author include it?</div>
+    </div>
+
+    <div class="donut-container">
+      <svg class="donut-svg" viewBox="0 0 42 42">
+        <circle cx="21" cy="21" r="15.91" fill="transparent" stroke="var(--gray-100)" stroke-width="5"/>
+        <circle cx="21" cy="21" r="15.91" fill="transparent" stroke="var(--claim)" stroke-width="5" stroke-dasharray="15 85" stroke-dashoffset="25" stroke-linecap="round"/>
+        <circle cx="21" cy="21" r="15.91" fill="transparent" stroke="var(--evidence)" stroke-width="5" stroke-dasharray="35 65" stroke-dashoffset="110" stroke-linecap="round"/>
+        <circle cx="21" cy="21" r="15.91" fill="transparent" stroke="var(--reasoning)" stroke-width="5" stroke-dasharray="50 50" stroke-dashoffset="75" stroke-linecap="round"/>
+      </svg>
+      <div class="donut-legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--claim)"></div>Claim — ~15% of your paragraph</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--evidence)"></div>Evidence — ~35% of your paragraph</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--reasoning)"></div><strong>Reasoning — ~50% of your paragraph</strong></div>
+      </div>
+    </div>
+
+    <p style="font-size:13px;color:var(--gray-500);margin-bottom:12px;">Click a sentence starter to paste it in, or write your own:</p>
+    <div class="starters">
+      <span class="starter-chip" onclick="insertStarter('reasoningText','This specific detail shows that ' + (document.getElementById('character').value||'the character') + ' is ' + (document.getElementById('trait').value||'[trait]') + ' because ')">This detail shows [character] is [trait] because…</span>
+      <span class="starter-chip" onclick="insertStarter('reasoningText','This reveals that ')">This reveals that…</span>
+      <span class="starter-chip" onclick="insertStarter('reasoningText','The fact that ')">The fact that…</span>
+      <span class="starter-chip" onclick="insertStarter('reasoningText','By including this detail, the author wants the reader to understand that ')">By including this, the author wants us to understand…</span>
+    </div>
+
+    <div class="input-group">
+      <label>Your Reasoning (at least 2-3 sentences — this should be the LONGEST part!)</label>
+      <textarea id="reasoningText" rows="7" placeholder="e.g. This specific detail shows that Louie is defiant because it illustrates that the most immediate form of authority, parental discipline, was wholly ineffective in controlling his behavior. The fact that his father was left &quot;at wits end&quot; proves that Louie's resistance was deep-seated and overwhelming, highlighting an unbreakable spirit of rebellion rather than simple naughtiness. By including this detail, the author wants the reader to understand that this stubborn, rebellious spirit is the defining trait that will later serve him in extreme circumstances." oninput="updateWordCount('reasoningText','reasoningWC'); checkReasoningQuality()"></textarea>
+      <div class="word-count" id="reasoningWC">0 words</div>
+    </div>
+
+    <div class="think-prompt" id="reasoning-think">
+      <strong>🤔 Check yourself:</strong> Your reasoning should be longer than your evidence! Are you explaining <em>why</em> the evidence matters, or are you just repeating what happened? Try answering: "How does this prove my claim?" and "Why did the author include this?"
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="goStep(2)">← Back</button>
+      <button class="btn btn-primary" onclick="goStep(4)">Next: Conclusion →</button>
+    </div>
+  </div>
+
+  <!-- STEP 4: Concluding Sentence -->
+  <div class="card" id="step-conclusion">
+    <div class="card-icon conclusion-icon">✦</div>
+    <h2>Concluding Sentence</h2>
+    <p class="subtitle">Restate your main claim in a new way to wrap up the paragraph. Don't just copy your first sentence — push your thinking forward.</p>
+
+    <div class="tip-box tip-conclusion">
+      <div class="tip-icon">💡</div>
+      <div><strong>A great conclusion adds something.</strong> Try connecting the trait to the bigger story — why does this trait <em>matter</em> for what happens to the character later? What does the author want us to take away?</div>
+    </div>
+
+    <div class="starters">
+      <span class="starter-chip" onclick="insertStarter('conclusionText','Ultimately, ')">Ultimately…</span>
+      <span class="starter-chip" onclick="insertStarter('conclusionText','This reveals that ' + (document.getElementById('character').value||'the character') + '\\'s ')">This reveals that [character]'s…</span>
+      <span class="starter-chip" onclick="insertStarter('conclusionText','Through this characterization, the author shows that ')">Through this characterization, the author shows…</span>
+    </div>
+
+    <div class="input-group">
+      <label>Your Concluding Sentence</label>
+      <textarea id="conclusionText" rows="3" placeholder="e.g. Ultimately, this stubborn, rebellious spirit is the defining trait that pushes him to channel his energy into a constructive, competitive outlet like running." oninput="updateWordCount('conclusionText','conclusionWC')"></textarea>
+      <div class="word-count" id="conclusionWC">0 words</div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="goStep(3)">← Back</button>
+      <button class="btn btn-primary" onclick="goStep(5)">See My Paragraph →</button>
+    </div>
+  </div>
+
+  <!-- STEP 5: Preview -->
+  <div class="card" id="step-preview">
+    <div class="card-icon preview-icon">✓</div>
+    <h2>Your Complete Paragraph</h2>
+    <p class="subtitle">Here's your CER paragraph assembled. The colors show how each part maps to Claim, Evidence, and Reasoning.</p>
+
+    <!-- Balance Bar -->
+    <div style="margin:16px 0 8px;">
+      <div style="font-size:12px;font-weight:600;color:var(--gray-500);margin-bottom:4px;">Paragraph Balance</div>
+      <div class="balance-bar" id="balanceBar">
+        <div id="bar-claim" style="background:var(--claim);"></div>
+        <div id="bar-evidence" style="background:var(--evidence);"></div>
+        <div id="bar-reasoning" style="background:var(--reasoning);"></div>
+        <div id="bar-conclusion" style="background:var(--conclusion-color);"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--gray-400);">
+        <span id="bar-label-c">C: 0%</span>
+        <span id="bar-label-e">E: 0%</span>
+        <span id="bar-label-r">R: 0%</span>
+        <span id="bar-label-con">Wrap: 0%</span>
+      </div>
+    </div>
+
+    <div id="balance-feedback" style="font-size:13px;margin:8px 0 16px;padding:10px 14px;border-radius:8px;display:none;"></div>
+
+    <div class="preview-paragraph" id="previewParagraph">
+      <em style="color:var(--gray-400);">Your paragraph will appear here once you've written each section.</em>
+    </div>
+
+    <div class="color-key">
+      <span><span class="dot" style="background:var(--claim);"></span> Claim</span>
+      <span><span class="dot" style="background:var(--evidence);"></span> Evidence</span>
+      <span><span class="dot" style="background:var(--reasoning);"></span> Reasoning</span>
+      <span><span class="dot" style="background:var(--conclusion-color);"></span> Conclusion</span>
+    </div>
+
+    <div class="btn-row" style="flex-wrap:wrap;">
+      <button class="btn btn-secondary" onclick="goStep(3)">← Edit</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-print" onclick="window.print()">🖨 Print</button>
+        <button class="btn btn-copy" onclick="copyParagraph()">📋 Copy to Clipboard</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Copied to clipboard!</div>
+
+<script>
+  let currentStep = 0;
+  const stepIds = ['step-setup','step-claim','step-evidence','step-reasoning','step-conclusion','step-preview'];
+  const stepColors = ['','active-claim','active-evidence','active-reasoning','active-conclusion','active-preview'];
+
+  function goStep(n) {
+    // Allow going to any step (flexible navigation)
+    currentStep = n;
+
+    // Hide all cards
+    stepIds.forEach(id => document.getElementById(id).classList.remove('visible'));
+    // Show current
+    document.getElementById(stepIds[n]).classList.add('visible');
+
+    // Update progress bar
+    document.querySelectorAll('.progress-step').forEach((el, i) => {
+      el.className = 'progress-step';
+      if (i < n) el.classList.add('done');
+      else if (i === n) el.classList.add(stepColors[n] || 'done');
+    });
+
+    // Update labels
+    document.querySelectorAll('.step-label').forEach((el, i) => {
+      el.classList.toggle('active', i === n);
+    });
+
+    // If preview, build it
+    if (n === 5) buildPreview();
+
+    // Scroll to top smoothly
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function updateFrames() {
+    const book = document.getElementById('bookTitle').value;
+    const author = document.getElementById('author').value;
+    const char = document.getElementById('character').value;
+    const trait = document.getElementById('trait').value;
+
+    const setFrame = (id, val, fallback) => {
+      const el = document.getElementById(id);
+      if (val.trim()) {
+        el.textContent = val;
+        el.classList.add('filled');
+        el.classList.remove('blank');
+      } else {
+        el.textContent = fallback;
+        el.classList.remove('filled');
+        el.classList.add('blank');
+      }
+    };
+
+    setFrame('frame-book', book, 'your book title');
+    setFrame('frame-author', author, 'the author');
+    setFrame('frame-char', char, 'the character');
+    setFrame('frame-trait', trait, 'trait');
+  }
+
+  function wc(text) {
+    return text.trim() ? text.trim().split(/\s+/).length : 0;
+  }
+
+  function updateWordCount(textareaId, wcId) {
+    const count = wc(document.getElementById(textareaId).value);
+    document.getElementById(wcId).textContent = count + ' word' + (count !== 1 ? 's' : '');
+  }
+
+  function insertStarter(textareaId, text) {
+    const ta = document.getElementById(textareaId);
+    if (ta.value.trim() === '') {
+      ta.value = text;
+    } else {
+      ta.value = ta.value.trimEnd() + ' ' + text;
+    }
+    ta.focus();
+    ta.dispatchEvent(new Event('input'));
+  }
+
+  function checkClaimQuality() {
+    const text = document.getElementById('claimText').value.toLowerCase();
+    const el = document.getElementById('claim-think');
+    const words = wc(text);
+    // Show thinking prompt once they've typed something
+    if (words >= 3) {
+      el.classList.add('visible');
+    } else {
+      el.classList.remove('visible');
+    }
+  }
+
+  function checkEvidenceQuality() {
+    const text = document.getElementById('evidenceText').value;
+    const el = document.getElementById('evidence-think');
+    if (wc(text) >= 3) {
+      el.classList.add('visible');
+    } else {
+      el.classList.remove('visible');
+    }
+  }
+
+  function checkReasoningQuality() {
+    const text = document.getElementById('reasoningText').value;
+    const el = document.getElementById('reasoning-think');
+    const words = wc(text);
+    if (words >= 3) {
+      el.classList.add('visible');
+      if (words < 25) {
+        el.innerHTML = '<strong>⚠️ Keep going!</strong> Your reasoning is the most important part and should be the <em>longest</em> section. Aim for at least 3 sentences. Explain <em>why</em> your evidence proves your claim.';
+      } else {
+        el.innerHTML = '<strong>🤔 Check yourself:</strong> Are you explaining <em>why</em> the evidence matters, or just restating what happened? Try answering: "How does this prove my claim?" and "Why did the author include this?"';
+      }
+    } else {
+      el.classList.remove('visible');
+    }
+  }
+
+  function buildPreview() {
+    const claim = document.getElementById('claimText').value.trim();
+    const evidence = document.getElementById('evidenceText').value.trim();
+    const reasoning = document.getElementById('reasoningText').value.trim();
+    const conclusion = document.getElementById('conclusionText').value.trim();
+    const page = document.getElementById('pageNum').value.trim();
+
+    const preview = document.getElementById('previewParagraph');
+
+    if (!claim && !evidence && !reasoning && !conclusion) {
+      preview.innerHTML = '<em style="color:var(--gray-400);">Your paragraph will appear here once you\'ve written each section. Go back and fill in each step!</em>';
+      return;
+    }
+
+    let html = '';
+    if (claim) html += '<span class="p-claim">' + esc(claim) + '</span> ';
+    if (evidence) {
+      html += '<span class="p-evidence">' + esc(evidence);
+      if (page) html += ' (' + esc(page) + ')';
+      html += '</span> ';
+    }
+    if (reasoning) html += '<span class="p-reasoning">' + esc(reasoning) + '</span> ';
+    if (conclusion) html += '<span class="p-conclusion">' + esc(conclusion) + '</span>';
+
+    preview.innerHTML = html;
+
+    // Balance bar
+    const cW = wc(claim), eW = wc(evidence), rW = wc(reasoning), conW = wc(conclusion);
+    const total = cW + eW + rW + conW || 1;
+    const cP = Math.round(cW/total*100);
+    const eP = Math.round(eW/total*100);
+    const rP = Math.round(rW/total*100);
+    const conP = Math.round(conW/total*100);
+
+    document.getElementById('bar-claim').style.width = cP + '%';
+    document.getElementById('bar-evidence').style.width = eP + '%';
+    document.getElementById('bar-reasoning').style.width = rP + '%';
+    document.getElementById('bar-conclusion').style.width = conP + '%';
+
+    document.getElementById('bar-label-c').textContent = 'C: ' + cP + '%';
+    document.getElementById('bar-label-e').textContent = 'E: ' + eP + '%';
+    document.getElementById('bar-label-r').textContent = 'R: ' + rP + '%';
+    document.getElementById('bar-label-con').textContent = 'Wrap: ' + conP + '%';
+
+    // Feedback
+    const fb = document.getElementById('balance-feedback');
+    fb.style.display = 'block';
+    if (rP >= 40) {
+      fb.style.background = '#F0FDF4';
+      fb.style.border = '1px solid #BBF7D0';
+      fb.style.color = '#166534';
+      fb.innerHTML = '✅ <strong>Nice balance!</strong> Your reasoning makes up the biggest part of your paragraph. That\'s what strong analytical writing looks like.';
+    } else if (rP >= 25) {
+      fb.style.background = '#FFFBEB';
+      fb.style.border = '1px solid #FDE68A';
+      fb.style.color = '#92400E';
+      fb.innerHTML = '⚠️ <strong>Almost there.</strong> Your reasoning could be longer. Remember — reasoning should be about 50% of your paragraph. Try adding another sentence explaining <em>why</em> your evidence matters.';
+    } else if (total > 5) {
+      fb.style.background = '#FEF2F2';
+      fb.style.border = '1px solid #FECACA';
+      fb.style.color = '#991B1B';
+      fb.innerHTML = '🔴 <strong>Your reasoning is too short.</strong> Right now your evidence is doing most of the work. Go back and add 2–3 more sentences explaining <em>how</em> the evidence proves your claim and <em>why</em> it matters.';
+    } else {
+      fb.style.display = 'none';
+    }
+  }
+
+  function esc(s) {
+    const d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
+  function copyParagraph() {
+    const claim = document.getElementById('claimText').value.trim();
+    const evidence = document.getElementById('evidenceText').value.trim();
+    const reasoning = document.getElementById('reasoningText').value.trim();
+    const conclusion = document.getElementById('conclusionText').value.trim();
+    const page = document.getElementById('pageNum').value.trim();
+
+    let text = '';
+    if (claim) text += claim + ' ';
+    if (evidence) {
+      text += evidence;
+      if (page) text += ' (' + page + ')';
+      text += ' ';
+    }
+    if (reasoning) text += reasoning + ' ';
+    if (conclusion) text += conclusion;
+
+    navigator.clipboard.writeText(text.trim()).then(() => {
+      showToast('Copied to clipboard!');
+    }).catch(() => {
+      // Fallback
+      const ta = document.createElement('textarea');
+      ta.value = text.trim();
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Copied to clipboard!');
+    });
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  // Init
+  updateFrames();
+</script>
+</body>
+</html>
